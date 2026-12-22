@@ -96,7 +96,7 @@ try(m,data){el('<h1>Try It</h1><p>Make a picture Ghumakkad. Flex it, then share 
  const s=el('<button>Make share link</button><button>Reset design</button><p></p>',e),[a,b]=s.querySelectorAll('button');
  a.onclick=()=>{const u=location.href.split('#')[0]+'#try~'+encodeURIComponent(JSON.stringify(f.map(x=>[x.n,x.i,x.c]))),o=s.querySelector('p');o.innerHTML='<input readonly aria-label="Share link" style="width:100%"><span>Copy this link.</span>';o.firstChild.value=u;o.firstChild.select();navigator.clipboard?.writeText(u).then(()=>o.lastChild.textContent='Link copied!',()=>{})};
  b.onclick=()=>{history.replaceState(0,'','#try');route()};photoMaker(m)},
-downloads(m){el('<h1>Downloads</h1><p>Each template has two strips. Cut out one. Print at A4.</p><div class="cards">'+[['chapter9','Chapter 9'],['template1','1: Green, yellow, blue'],['template2','2: Numbers and colours'],['template3','3: Triangle bands'],['template4','4: Dots'],['template5','5: Plant and frog life cycles']].map(([f,n])=>`<a href="downloads/${f}.pdf" download>${mini(C.Blue)}<br><b>${n}</b><br>PDF</a>`).join('')+'</div>',m)}};
+downloads(m){el('<h1>Downloads</h1><p>All templates are in one PDF. Each has two strips. Cut out one. Print at A4.</p><div class="cards">'+[['chapter9','Chapter 9'],['templates','Templates']].map(([f,n])=>`<a href="downloads/${f}.pdf" download>${mini(C.Blue)}<br><b>${n}</b><br>PDF</a>`).join('')+'</div>',m)}};
 
 /* Printable strip. Positions follow Template 1: front column, back column. */
 const W=86.6025,Q=k=>[k%2?0:W,50*k],COL=['0112200112','*20011220*'];
