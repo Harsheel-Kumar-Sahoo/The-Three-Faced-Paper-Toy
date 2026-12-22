@@ -105,18 +105,7 @@ try(m,data){el('<h1>Try It</h1><p>Make a picture Ghumakkad. Flex it, then share 
  const s=el('<button>Make share link</button><button>Reset design</button><p></p>',e),[a,b]=s.querySelectorAll('button');
  a.onclick=()=>{const u=location.href.split('#')[0]+'#try~'+encodeURIComponent(JSON.stringify(f.map(x=>[x.n,x.i,x.c]))),o=s.querySelector('p');o.innerHTML='<input readonly aria-label="Share link" style="width:100%"><span>Copy this link.</span>';o.firstChild.value=u;o.firstChild.select();navigator.clipboard?.writeText(u).then(()=>o.lastChild.textContent='Link copied!',()=>{})};
  b.onclick=()=>{history.replaceState(0,'','#try');route()};photoMaker(m)},
-downloads(m){el(`<h1>Downloads</h1><p>Print at A4.</p><div class="cards"><a href="#downloads" id="tpl">${mini(C.Blue)}<br><b>Templates</b><br>PDF</a><a href="downloads/chapter9.pdf" download="chapter9.pdf">${mini(C.Blue)}<br><b>Chapter 9</b><br>PDF</a></div>`,m).querySelector('#tpl').onclick=e=>{e.preventDefault();templatePdf()}}};
-
-/* Builds templates.pdf (the double colour strip) in the browser */
-function templatePdf(){
- const c=document.createElement('canvas'),S=4,P=20;c.width=(2*W+2*P)*S;c.height=(550+2*P)*S;
- const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);
- g.setTransform(S,0,0,S,P*S,P*S);g.textAlign='center';g.font='36px sans-serif';g.lineWidth=.8;
- COL.forEach((col,side)=>[...col].forEach((ch,k)=>{
-  const t=tri(side,k);g.beginPath();t.forEach(p=>g.lineTo(...p));g.closePath();
-  g.fillStyle=['#B0FA7D','#FDFFA6','#AAFFFF'][ch]||'#fff';g.fill();g.stroke();
-  if(ch=='*'){g.fillStyle='#000';g.fillText('*',(t[0][0]+t[1][0]+t[2][0])/3,(t[0][1]+t[1][1]+t[2][1])/3+12)}}));
- const a=document.createElement('a');a.href=URL.createObjectURL(pdf(c));a.download='templates.pdf';a.click()}
+downloads(m){el(`<h1>Downloads</h1><p>Print at A4.</p><div class="cards"><a href="downloads/all-templates.pdf" download="all-templates.pdf">${mini(C.Blue)}<br><b>Templates</b><br>PDF</a><a href="downloads/chapter9.pdf" download="chapter9.pdf">${mini(C.Blue)}<br><b>Chapter 9</b><br>PDF</a></div>`,m)}};
 
 /* Printable strip. Positions follow Template 1: front column, back column. */
 const W=86.6025,Q=k=>[k%2?0:W,50*k],COL=['0112200112','*20011220*'];
