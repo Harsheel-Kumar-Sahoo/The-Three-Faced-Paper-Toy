@@ -1,17 +1,18 @@
 const C={Green:'#C1D037',Yellow:'#F5DF4D',Blue:'#5BC0DB',Purple:'#B58ACF',Pink:'#F09AB7'};
 const GYB=['Green','Yellow','Blue'], el=(h,p)=>{const d=document.createElement('div');d.innerHTML=h;p&&p.append(d);return d};
 const esc=s=>String(s).replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';');
+let uid=0;
 const pt=(i,r=90)=>[100+r*Math.cos((i*60-120)*Math.PI/180),100+r*Math.sin((i*60-120)*Math.PI/180)];
 const ICON={Sun:'<circle r="11"/><path d="M0-22v6M0 16v6M-22 0h6M16 0h6M-15-15l4 4M11 11l4 4M15-15l-4 4M-11 11l-4 4"/>',Flower:'<circle cy="-11" r="8"/><circle cx="11" r="8"/><circle cy="11" r="8"/><circle cx="-11" r="8"/><circle r="5"/>',Fish:'<path d="M-16 0Q0-18 14 0Q0 18-16 0M14 0l10-10v20z"/>',Moon:'<path d="M6-20a21 21 0 1 0 14 30A17 17 0 0 1 6-20z"/>',Leaf:'<path d="M-18 18Q-20-20 20-20Q20 20-18 18L8-8"/>'};
 const icon=(n,x=100,y=100)=>ICON[n]?`<g transform="translate(${x} ${y})" fill="#fff" stroke="#1F3F52" stroke-width="3">${ICON[n]}</g>`:'';
-function hex(colour,ic,extra=''){let s='';for(let i=0;i<6;i++)s+=`<polygon points="100,100 ${pt(i)} ${pt(i+1)}" fill="${colour}" stroke="#1F3F52" stroke-width="3"/>`;return `<svg viewBox="0 0 200 200">${s}${icon(ic)}${extra}</svg>`}
+function hex(colour,ic,extra='',img){let s='';for(let i=0;i<6;i++)s+=`<polygon points="100,100 ${pt(i)} ${pt(i+1)}" fill="${img?'none':colour}" stroke="#1F3F52" stroke-width="3"/>`;const id='h'+(++uid);return `<svg viewBox="0 0 200 200">${img?`<clipPath id="${id}"><polygon points="${[0,1,2,3,4,5].map(i=>pt(i)).join(' ')}"/></clipPath><image href="${img}" x="10" y="10" width="180" height="180" clip-path="url(#${id})"/>`:''}${s}${icon(ic)}${extra}</svg>`}
 const mini=(c,w=60)=>`<span style="display:inline-block;width:${w}px;vertical-align:middle">${hex(c)}</span>`;
 
 /* Ghumakkad: pinch three alternate corners, or press Flex */
 function toy(p,faces,start=0,onflex){
  const box=el('',p);box.className='center';let n=start,count=0,pins=new Set,busy=false;
  function draw(focus){const f=faces[n];
-  box.innerHTML=`<div class="toy" style="margin:auto">${hex(f.c,f.i,[0,2,4].map(i=>`<g class="pinch ${pins.has(i)?'on':''}" tabindex="0" role="button" aria-label="Pinch corner ${i/2+1}" data-p="${i}"><circle cx="${pt(i,86)[0]}" cy="${pt(i,86)[1]}" r="12"/></g>`).join(''))}</div><div class="msg" aria-live="polite">I see ${esc(f.n)}. Flexes: ${count}</div><p>Tap the 3 dots to pinch the corners.</p><button class="f">Flex forward</button><button class="r">Start again</button>`;
+  box.innerHTML=`<div class="toy" style="margin:auto">${hex(f.c,f.i,[0,2,4].map(i=>`<g class="pinch ${pins.has(i)?'on':''}" tabindex="0" role="button" aria-label="Pinch corner ${i/2+1}" data-p="${i}"><circle cx="${pt(i,86)[0]}" cy="${pt(i,86)[1]}" r="12"/></g>`).join(''),f.img)}</div><div class="msg" aria-live="polite">I see ${esc(f.n)}. Flexes: ${count}</div><p>Tap the 3 dots to pinch the corners.</p><button class="f">Flex forward</button><button class="r">Start again</button>`;
   box.querySelectorAll('[data-p]').forEach(g=>{g.onclick=()=>{pins.add(+g.dataset.p);pins.size==3?flex():draw(+g.dataset.p)};g.onkeydown=e=>{if(e.key=='Enter'||e.key==' '){e.preventDefault();g.onclick()}}});
   box.querySelector('.f').onclick=flex;box.querySelector('.r').onclick=()=>{if(busy)return;n=start;count=0;pins.clear();draw()};
   focus!=null&&box.querySelector(`[data-p="${focus}"]`).focus()}
@@ -20,16 +21,25 @@ function toy(p,faces,start=0,onflex){
 
 /* Drag (or tap, then tap) tokens into places. rule returns a hint when wrong. */
 let drag=null;
-addEventListener('pointerup',e=>{if(!drag)return;const s=document.elementFromPoint(e.clientX,e.clientY)?.closest('.slot');const d=drag;drag=null;s&&d(s)});
+const under=e=>document.elementFromPoint(e.clientX,e.clientY)?.closest('.slot');
+const clear=()=>document.querySelectorAll('.over').forEach(x=>x.classList.remove('over'));
+const move=(g,x,y)=>g.style.transform=`translate(${x}px,${y}px) translate(-50%,-50%) scale(1.12)`;
+addEventListener('pointermove',e=>{if(!drag||(!drag.g&&Math.hypot(e.clientX-drag.x,e.clientY-drag.y)<6))return;
+ if(!drag.g){drag.g=drag.b.cloneNode(true);drag.g.classList.add('ghost');document.body.append(drag.g)}
+ move(drag.g,e.clientX,e.clientY);clear();const s=under(e);s&&drag.box.contains(s)&&s.classList.add('over')});
+function drop(e){const d=drag;drag=null;clear();if(!d||!d.g)return;const s=e.type=='pointerup'&&under(e);
+ if(s&&d.box.contains(s)){d.g.remove();d.place(+s.dataset.i)}
+ else{d.g.style.transition='transform .25s';move(d.g,d.x,d.y);setTimeout(()=>d.g.remove(),260)}}
+addEventListener('pointerup',drop);addEventListener('pointercancel',drop);
 function fill(p,{tokens,n,rule,done,loop,labels=[],given=[]}){
  const box=el('',p);box.className='center';let v,pick,msg;
  const reset=()=>{v=Array.from({length:n},(_,i)=>given[i]||'');pick='';msg='Drag a word to a place. Or tap the word, then tap the place.';draw()};
  const bg=t=>C[t]?`style="background:${C[t]}"`:'';
  function place(i){if(!pick){msg='Pick a word first.';return draw()}
   if(given[i])return;const bad=rule(i,pick,v);
-  if(bad)msg=bad;else{v[i]=pick;msg='Yes! '+pick+' is placed.';if(v.every(x=>x)){msg='Well done! All correct.';done&&done(v)}}draw()}
+  if(bad)msg=bad;else{v[i]=pick;setTimeout(()=>box.querySelector(`[data-i="${i}"]`)?.animate([{scale:.6},{scale:1.15},{scale:1}],350));msg='Yes! '+pick+' is placed.';if(v.every(x=>x)){msg='Well done! All correct.';done&&done(v)}}draw()}
  function draw(){box.innerHTML=`<div>${tokens.map(t=>`<button class="tok" ${bg(t)} data-t="${t}" aria-pressed="${t==pick}">${t}</button>`).join('')}</div><div class="${loop?'loop':'slots'}">${loop?'<svg viewBox="0 0 300 280" fill="none" stroke="#1F3F52" stroke-width="4" aria-label="arrows go round clockwise"><path d="M215 70Q255 100 250 155m-10-12l10 14 10-13M180 235Q150 252 120 235m7 14l-10-15 17-2M50 155Q45 100 85 70m-17 2l18-3-4 17"/></svg>':''}${v.map((x,i)=>`<button class="slot" ${bg(x)} data-i="${i}">${x||labels[i]||'?'}</button>`).join('')}</div><div class="msg" aria-live="polite">${msg}</div><button class="r">Restart</button>`;
-  box.querySelectorAll('.tok').forEach(b=>{b.onpointerdown=e=>{b.releasePointerCapture?.(e.pointerId);pick=b.dataset.t;drag=s=>{if(box.contains(s))place(+s.dataset.i)}};b.onclick=()=>{pick=b.dataset.t;draw();box.querySelector(`[data-t="${pick}"]`).focus()}});
+  box.querySelectorAll('.tok').forEach(b=>{b.onpointerdown=e=>{pick=b.dataset.t;drag={b,box,x:e.clientX,y:e.clientY,place}};b.onclick=()=>{pick=b.dataset.t;draw();box.querySelector(`[data-t="${pick}"]`).focus()}});
   box.querySelectorAll('.slot').forEach(s=>s.onclick=()=>place(+s.dataset.i));box.querySelector('.r').onclick=reset}
  reset()}
 const cyc=o=>(i,x,v)=>{const j=v.findIndex(a=>a);return j<0||x==o[(o.indexOf(v[j])+i-j+3)%3]?'':'Follow the arrows. What comes after each one?'};
@@ -85,9 +95,40 @@ try(m,data){el('<h1>Try It</h1><p>Make a picture Ghumakkad. Flex it, then share 
  const e=panel(m,'Change the faces','');f.forEach((x,k)=>{const r=el(`<b>Face ${k+1}</b> <input aria-label="Name of face ${k+1}" maxlength="14" value="${esc(x.n)}"><select aria-label="Picture for face ${k+1}">${Object.keys(ICON).map(n=>`<option ${n==x.i?'selected':''}>${n}</option>`).join('')}</select><input type="color" aria-label="Colour of face ${k+1}" value="${x.c}">`,e),[a,s,c]=r.querySelectorAll('input,select');r.oninput=()=>{Object.assign(x,{n:a.value,i:s.value,c:c.value});draw()}});
  const s=el('<button>Make share link</button><button>Reset design</button><p></p>',e),[a,b]=s.querySelectorAll('button');
  a.onclick=()=>{const u=location.href.split('#')[0]+'#try~'+encodeURIComponent(JSON.stringify(f.map(x=>[x.n,x.i,x.c]))),o=s.querySelector('p');o.innerHTML='<input readonly aria-label="Share link" style="width:100%"><span>Copy this link.</span>';o.firstChild.value=u;o.firstChild.select();navigator.clipboard?.writeText(u).then(()=>o.lastChild.textContent='Link copied!',()=>{})};
- b.onclick=()=>{history.replaceState(0,'','#try');route()}},
-downloads(m){el('<h1>Downloads</h1><p>Each template has two strips. Cut out one. Print at A4.</p><div class="cards">'+[['chapter9','Chapter 9'],['template1','1: Green, yellow, blue'],['template2','2: Numbers and colours'],['template3','3: Triangle bands'],['template4','4: Dots'],['template5','5: Plant and frog life cycles'],['all-templates','All templates']].map(([f,n])=>`<a href="downloads/${f}.pdf" download>${mini(C.Blue)}<br><b>${n}</b><br>PDF</a>`).join('')+'</div>',m)}};
+ b.onclick=()=>{history.replaceState(0,'','#try');route()};photoMaker(m)},
+downloads(m){el('<h1>Downloads</h1><p>Each template has two strips. Cut out one. Print at A4.</p><div class="cards">'+[['chapter9','Chapter 9'],['template1','1: Green, yellow, blue'],['template2','2: Numbers and colours'],['template3','3: Triangle bands'],['template4','4: Dots'],['template5','5: Plant and frog life cycles']].map(([f,n])=>`<a href="downloads/${f}.pdf" download>${mini(C.Blue)}<br><b>${n}</b><br>PDF</a>`).join('')+'</div>',m)}};
 
+/* Printable strip. Positions follow Template 1: front column, back column. */
+const W=86.6025,Q=k=>[k%2?0:W,50*k],COL=['0112200112','*20011220*'];
+const refl=(p,q)=>{const a=Math.atan2(q[1]-p[1],q[0]-p[0])*180/Math.PI;return new DOMMatrix().translate(...p).rotate(a).scale(1,-1).rotate(-a).translate(-p[0],-p[1])};
+function net(face){const r=[2,1,0][face],M=[new DOMMatrix()];for(let k=1;k<10;k++)M[k]=k%3==r?M[k-1].multiply(refl(Q(k),Q(k+1))):M[k-1];
+ const img=M.map((m,k)=>[0,1,2].map(j=>{const p=m.transformPoint(new DOMPoint(...Q(k+j)));return [Math.round(p.x),Math.round(p.y)]+''}));
+ const C=img[0].find(c=>img.every(t=>t.includes(c))).split(',').map(Number),out=[];
+ COL.forEach((col,side)=>[...col].forEach((ch,k)=>{if(ch!=face)return;let T=side?M[k].multiply(new DOMMatrix().translate(2*W,0).scale(-1,1)):M[k];
+  if(T.a*T.d-T.b*T.c<0)T=new DOMMatrix().translate(2*C[0],0).scale(-1,1).multiply(T);
+  out.push({side,k,T,C,up:(M[k].a*M[k].d-M[k].b*M[k].c>0)!=!!side})}));return out}
+const tri=(side,k)=>[0,1,2].map(j=>{const [x,y]=Q(k+j);return [side?2*W-x:x,y]});
+function sheet(imgs){const c=document.createElement('canvas'),S=4,P=20;c.width=(2*W+2*P)*S;c.height=(550+2*P)*S;const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);
+ const base=()=>g.setTransform(S,0,0,S,P*S,P*S),path=t=>{g.beginPath();t.forEach(p=>g.lineTo(...p));g.closePath()};
+ imgs.forEach((im,f)=>net(f).forEach(({side,k,T,C})=>{g.save();base();path(tri(side,k));g.clip();const i=T.inverse();g.transform(i.a,i.b,i.c,i.d,i.e,i.f);g.drawImage(im,C[0]-100,C[1]-100,200,200);g.restore()}));
+ base();g.strokeStyle='#000';g.lineWidth=.8;for(let s=0;s<2;s++)for(let k=0;k<10;k++){path(tri(s,k));g.stroke()}
+ g.fillStyle='#000';g.font='30px sans-serif';g.textAlign='center';for(const k of [0,9]){const t=tri(1,k);g.fillText('*',(t[0][0]+t[1][0]+t[2][0])/3,(t[0][1]+t[1][1]+t[2][1])/3+10)}
+ return c}
+function pdf(c){const j=atob(c.toDataURL('image/jpeg',.92).split(',')[1]),h=800,w=h*c.width/c.height,body=`q ${w} 0 0 ${h} ${(595-w)/2} 21 cm /I Do Q`;
+ const o=['<</Type/Catalog/Pages 2 0 R>>','<</Type/Pages/Kids[3 0 R]/Count 1>>','<</Type/Page/Parent 2 0 R/MediaBox[0 0 595 842]/Resources<</XObject<</I 4 0 R>>>>/Contents 5 0 R>>',`<</Type/XObject/Subtype/Image/Width ${c.width}/Height ${c.height}/ColorSpace/DeviceRGB/BitsPerComponent 8/Filter/DCTDecode/Length ${j.length}>>stream\n${j}\nendstream`,`<</Length ${body.length}>>stream\n${body}\nendstream`];
+ let s='%PDF-1.4\n';const at=o.map((x,i)=>{const n=s.length;s+=`${i+1} 0 obj\n${x}\nendobj\n`;return n});const x=s.length;
+ s+=`xref\n0 6\n0000000000 65535 f \n${at.map(n=>String(n).padStart(10,'0')+' 00000 n \n').join('')}trailer\n<</Size 6/Root 1 0 R>>\nstartxref\n${x}\n%%EOF`;
+ return new Blob([Uint8Array.from(s,ch=>ch.charCodeAt(0))],{type:'application/pdf'})}
+let photos=[];
+function photoMaker(m){const p=panel(m,'Photo Ghumakkad','Add one picture for each face. Tap a box, or drop a picture on it. Keep the important part in the middle. Pictures stay on this device.'),row=el('',p),out=el('',p);row.className='slots';
+ const show=()=>{row.innerHTML='';out.innerHTML='';[0,1,2].forEach(i=>{const l=el(`<label class="drop">${photos[i]?`<img alt="Face ${i+1}" src="${photos[i].src}">`:'+'}<b>Face ${i+1}</b><input type="file" accept="image/*" class="sr"></label>`,row).firstChild;
+   const take=file=>{if(!file)return;const im=new Image,u=URL.createObjectURL(file);im.onload=()=>{const c=document.createElement('canvas');c.width=c.height=600;const n=Math.min(im.width,im.height),g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,600,600);g.drawImage(im,(im.width-n)/2,(im.height-n)/2,n,n,0,0,600,600);URL.revokeObjectURL(u);const q=new Image;q.onload=()=>{photos[i]=q;show()};q.src=c.toDataURL('image/jpeg',.9)};im.onerror=()=>out.textContent='That file did not open. Try a JPG or PNG.';im.src=u};
+   l.lastChild.onchange=e=>take(e.target.files[0]);l.ondragover=e=>{e.preventDefault();l.classList.add('over')};l.ondragleave=()=>l.classList.remove('over');l.ondrop=e=>{e.preventDefault();l.classList.remove('over');take(e.dataTransfer.files[0])}});
+  if([0,1,2].some(i=>!photos[i]))return;
+  toy(out,photos.map((q,i)=>({n:'face '+(i+1),img:q.src,c:'#fff'})));
+  const c=sheet(photos);c.style.cssText='display:block;margin:12px auto;width:200px;border:2px solid';out.append(c);
+  el('<p>Print on A4. Cut around the outside, fold down the middle and glue. Then follow the steps in Learn.</p><button>Download printout (PDF)</button>',out).querySelector('button').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(pdf(c));a.download='my-ghumakkad.pdf';a.click()}};
+ el('<button>Clear pictures</button>',p).onclick=()=>{photos=[];show()};show()}
 function route(){let [v,data]=location.hash.slice(1).split('~');if(!V[v])v='home';const m=document.getElementById('main');m.innerHTML='';V[v](m,data);
  document.querySelectorAll('nav a').forEach(a=>a.hash=='#'+v?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'))}
 addEventListener('hashchange',()=>{route();scrollTo(0,0)});route();
