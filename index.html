@@ -3,7 +3,11 @@
 <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Gaegu:wght@700&family=Work+Sans:wght@400;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css"></head><body>
 <header><a class="brand" href="#home">The Three-Faced Paper Toy<small>Home · by CCL, IIT Gandhinagar</small></a>
-<nav><a href="#learn">Learn</a><a href="#missions">Missions</a><a href="#challenge">Challenge</a><a href="#try">Try It</a><a href="#downloads">Downloads</a></nav></header>
+<button id="menu" aria-expanded="false" aria-controls="nav"><svg width="22" height="18" viewBox="0 0 22 18" aria-hidden="true" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M2 2h18M2 9h18M2 16h18"/></svg> Menu</button><nav id="nav"><a href="#learn">Learn</a><a href="#missions">Missions</a><a href="#challenge">Challenge</a><a href="#try">Try It</a><a href="#downloads">Downloads</a></nav></header>
 <main id="main"></main>
 <footer>Centre for Creative Learning, IIT Gandhinagar · Grade 3 · CT &amp; AI Unplugged · Chapter 9</footer>
-<script src="script.js"></script></body></html>
+<script src="script.js"></script>
+<script>const b=document.getElementById('menu'),set=o=>b.setAttribute('aria-expanded',o);
+b.onclick=()=>set(b.getAttribute('aria-expanded')!='true');
+document.getElementById('nav').onclick=()=>set(false);addEventListener('hashchange',()=>set(false));
+addEventListener('keydown',e=>{if(e.key=='Escape'&&b.getAttribute('aria-expanded')=='true'){set(false);b.focus()}});</script></body></html>
