@@ -52,9 +52,18 @@ function predict(p,done){const Q=[[0,1,'once','Follow the arrow from Green just 
  el('<button>Restart questions</button>',p).onclick=()=>{p.querySelectorAll('.msg').forEach(m=>m.textContent='');ok.clear()}}
 
 const STEPS=['Cut only around the outside black edge.','Keep the two white star tabs unglued for now.','Fold the long strip in half lengthways, so the two long sides meet.','Glue the two long layers together. Press gently and wait for it to dry.','With the star tabs facing down, crease every line between triangles.','Fold the strip back at the first zigzag line. Fold it back again at the next.','Bring the left two triangles forward. Fold the leftmost triangle back to make a hexagon.','Match the two white star tabs. Put glue on one tab only and press them together.','Let it dry. Pinch three alternate corners together to reveal another face.'];
-function strip(k){if(k>5)return hex(C.Green,'',k==7?'<text x="100" y="80" font-size="44" text-anchor="middle">*</text>':'');
- let s='';for(let i=0;i<10;i++){const x=10+i*25,up=i%2,star=i==0||i==9;s+=`<polygon points="${up?`${x},30 ${x+50},30 ${x+25},75`:`${x},75 ${x+50},75 ${x+25},30`}" fill="${star?'#fff':C[GYB[i%3]]}" stroke="#1F3F52" stroke-width="${k==4?4:2}" ${k==0?'stroke-dasharray="6 4"':''}/>${star?`<text x="${x+25}" y="62" text-anchor="middle" font-size="24">*</text>`:''}`}
- return `<svg viewBox="0 0 300 105">${s}${k==2||k==3?'<path d="M5 52H295" stroke="#B3411A" stroke-width="4" stroke-dasharray="9 5"/>':''}${k==5?'<path d="M95 20l25 65M195 20l-25 65" stroke="#B3411A" stroke-width="5"/>':''}</svg>`}
+/* Steps 1-4 show the double (two column) strip, steps 5-6 the glued single strip */
+function strip(k){
+ if(k>5)return hex(C.Green,'',k==7?'<text x="100" y="80" font-size="44" text-anchor="middle">*</text>':'');
+ let s='';
+ (k<4?[0,1]:[0]).forEach(side=>[...COL[side]].forEach((ch,i)=>{
+  const t=tri(side,i),star=ch=='*';
+  s+=`<polygon points="${t.join(' ')}" fill="${star?'#fff':C[GYB[ch]]}" stroke="#1F3F52" stroke-width="${k==4?4:2}" ${k?'':'stroke-dasharray="6 4"'}/>`;
+  if(star){const x=(t[0][0]+t[1][0]+t[2][0])/3,y=(t[0][1]+t[1][1]+t[2][1])/3;
+   s+=`<text x="${x}" y="${y+12}" text-anchor="middle" font-size="36">*</text>`}}));
+ if(k==2||k==3)s+=`<path d="M${W} 0V550" stroke="#B3411A" stroke-width="5" stroke-dasharray="10 6"/>`;
+ if(k==5)s+=`<path d="M${Q(3)}L${Q(4)}M${Q(6)}L${Q(7)}" stroke="#B3411A" stroke-width="6"/>`;
+ return `<svg viewBox="-5 -5 ${(k<4?2*W:W)+10} 560" height="380">${s}</svg>`}
 
 const faces=GYB.map(n=>({n,c:C[n]}));
 let done=0;try{done=+localStorage.getItem('ghum')||0}catch(e){}
@@ -96,7 +105,18 @@ try(m,data){el('<h1>Try It</h1><p>Make a picture Ghumakkad. Flex it, then share 
  const s=el('<button>Make share link</button><button>Reset design</button><p></p>',e),[a,b]=s.querySelectorAll('button');
  a.onclick=()=>{const u=location.href.split('#')[0]+'#try~'+encodeURIComponent(JSON.stringify(f.map(x=>[x.n,x.i,x.c]))),o=s.querySelector('p');o.innerHTML='<input readonly aria-label="Share link" style="width:100%"><span>Copy this link.</span>';o.firstChild.value=u;o.firstChild.select();navigator.clipboard?.writeText(u).then(()=>o.lastChild.textContent='Link copied!',()=>{})};
  b.onclick=()=>{history.replaceState(0,'','#try');route()};photoMaker(m)},
-downloads(m){el('<h1>Downloads</h1><p>All templates are in one PDF. Each has two strips. Cut out one. Print at A4.</p><div class="cards">'+[['chapter9','Chapter 9'],['templates','Templates']].map(([f,n])=>`<a href="downloads/${f}.pdf" download>${mini(C.Blue)}<br><b>${n}</b><br>PDF</a>`).join('')+'</div>',m)}};
+downloads(m){el(`<h1>Downloads</h1><p>Print at A4.</p><div class="cards"><a href="#downloads" id="tpl">${mini(C.Blue)}<br><b>Templates</b><br>PDF</a><a href="downloads/chapter9.pdf" download="chapter9.pdf">${mini(C.Blue)}<br><b>Chapter 9</b><br>PDF</a></div>`,m).querySelector('#tpl').onclick=e=>{e.preventDefault();templatePdf()}}};
+
+/* Builds templates.pdf (the double colour strip) in the browser */
+function templatePdf(){
+ const c=document.createElement('canvas'),S=4,P=20;c.width=(2*W+2*P)*S;c.height=(550+2*P)*S;
+ const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);
+ g.setTransform(S,0,0,S,P*S,P*S);g.textAlign='center';g.font='36px sans-serif';g.lineWidth=.8;
+ COL.forEach((col,side)=>[...col].forEach((ch,k)=>{
+  const t=tri(side,k);g.beginPath();t.forEach(p=>g.lineTo(...p));g.closePath();
+  g.fillStyle=['#B0FA7D','#FDFFA6','#AAFFFF'][ch]||'#fff';g.fill();g.stroke();
+  if(ch=='*'){g.fillStyle='#000';g.fillText('*',(t[0][0]+t[1][0]+t[2][0])/3,(t[0][1]+t[1][1]+t[2][1])/3+12)}}));
+ const a=document.createElement('a');a.href=URL.createObjectURL(pdf(c));a.download='templates.pdf';a.click()}
 
 /* Printable strip. Positions follow Template 1: front column, back column. */
 const W=86.6025,Q=k=>[k%2?0:W,50*k],COL=['0112200112','*20011220*'];
